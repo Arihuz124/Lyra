@@ -2,323 +2,397 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0d1326" />
   <title>Feliz Año Nuevo de parte de Lyra</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       width: 100%;
-      height: 100%;
-      background: #090c14;
-      overflow: hidden;
+      min-height: 102dvh;
+      background: #0b1020;
+      overflow-x: hidden;
+      overscroll-behavior: none;
+      font-family: "Courier New", Consolas, monospace;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .stage-wrap {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-family: "Courier New", Consolas, monospace;
-      touch-action: none;
+      background: radial-gradient(circle at 50% 35%, #1d2748 0%, #0b1020 75%);
+      overflow: hidden;
     }
     canvas {
       display: block;
-      max-width: 100vw;
-      max-height: 100vh;
-      box-shadow: 0 0 40px rgba(255, 190, 120, 0.14);
-      border-radius: 12px;
+      width: 100%;
+      height: 100%;
+      max-width: 560px;
+      object-fit: contain;
+      touch-action: none;
+    }
+    .banner {
+      position: absolute;
+      top: max(18px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(88vw, 430px);
+      padding: 14px 20px;
+      border-radius: 20px;
+      background: rgba(15, 20, 38, 0.78);
+      border: 1.5px solid rgba(255, 214, 122, 0.88);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 24px rgba(255, 195, 95, 0.22);
+      text-align: center;
+      pointer-events: none;
+      backdrop-filter: blur(6px);
+    }
+    .banner h1 {
+      color: #ffe8a3;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(24px, 6.2vw, 35px);
+      line-height: 1.15;
+      text-shadow: 0 0 14px rgba(255, 205, 105, 0.45);
+    }
+    .banner p {
+      margin-top: 4px;
+      color: #ffd1e0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-size: clamp(15px, 4.1vw, 22px);
     }
   </style>
 </head>
 <body>
-<canvas id="screen"></canvas>
-<script>
-const canvas = document.getElementById("screen");
-const ctx = canvas.getContext("2d");
+  <div class="stage-wrap">
+    <canvas id="screen"></canvas>
+    <div class="banner">
+      <h1>Feliz Año Nuevo</h1>
+      <p>de parte de Lyra</p>
+    </div>
+  </div>
 
-// Resolución vertical tipo 9:16 como koi_pond.py, escalada para ir fluida en móvil
-const W = 540, H = 960;
-const CELL = 8;
-canvas.width = W;
-canvas.height = H;
+  <script>
+    const canvas = document.getElementById("screen");
+    const ctx = canvas.getContext("2d");
 
-// Buffer oculto donde dibujamos la escena normal antes de convertirla a texto
-const buf = document.createElement("canvas");
-buf.width = W;
-buf.height = H;
-const bctx = buf.getContext("2d", { willReadFrequently: true });
+    const W = 540, H = 960;
+    const CELL = 6; // Más resolución ASCII para mayor nitidez
+    canvas.width = W;
+    canvas.height = H;
 
-const RAMP = " .:+*#";
-const DIRS = ["-", "/", "|", "\\"];
+    const buf = document.createElement("canvas");
+    buf.width = W;
+    buf.height = H;
+    const bctx = buf.getContext("2d", { willReadFrequently: true });
 
-// Nieve
-const snow = Array.from({ length: 85 }, () => ({
-  x: Math.random() * W,
-  y: Math.random() * H,
-  r: 2 + Math.random() * 4.5,
-  vy: 0.6 + Math.random() * 1.4,
-  phase: Math.random() * Math.PI * 2
-}));
+    const RAMP = " .:-=+*#%@";
+    const DIRS = ["-", "/", "|", "\\"];
 
-// Luces de guirnalda
-const lightColors = ["#ffd666", "#f25c66", "#6ed6b2", "#ffa878"];
-const lights = Array.from({ length: 9 }, (_, i) => ({
-  x: 38 + i * 58,
-  y: 52 + Math.sin(i * 0.9) * 14,
-  col: lightColors[i % lightColors.length],
-  phase: i * 0.8
-}));
+    const snow = Array.from({ length: 110 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: 2 + Math.random() * 4.2,
+      vy: 0.65 + Math.random() * 1.35,
+      phase: Math.random() * Math.PI * 2
+    }));
 
-let pointer = { x: W / 2, y: H / 2 };
-function setPointer(clientX, clientY) {
-  const rect = canvas.getBoundingClientRect();
-  pointer.x = ((clientX - rect.left) / rect.width) * W;
-  pointer.y = ((clientY - rect.top) / rect.height) * H;
-}
-canvas.addEventListener("pointermove", e => setPointer(e.clientX, e.clientY));
-canvas.addEventListener("pointerdown", e => setPointer(e.clientX, e.clientY));
+    const lightColors = ["#ffd84d", "#ff4d5e", "#4de0b5", "#ff9d4d", "#74b9ff"];
+    const lightsTop = Array.from({ length: 13 }, (_, i) => ({
+      x: 24 + i * 41,
+      y: 44 + Math.sin(i * 0.85) * 16,
+      col: lightColors[i % lightColors.length],
+      phase: i * 0.65
+    }));
+    const lightsMid = Array.from({ length: 9 }, (_, i) => ({
+      x: 42 + i * 57,
+      y: 270 + Math.cos(i * 0.9) * 14,
+      col: lightColors[(i + 2) % lightColors.length],
+      phase: i * 0.9 + 1.2
+    }));
 
-function drawScene(t) {
-  // 1. Fondo nocturno cálido navideño
-  const bg = bctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, "#101830");
-  bg.addColorStop(0.55, "#1a2038");
-  bg.addColorStop(1, "#2a1822");
-  bctx.fillStyle = bg;
-  bctx.fillRect(0, 0, W, H);
+    const bokeh = Array.from({ length: 22 }, (_, i) => ({
+      x: (i * 97) % W,
+      y: 120 + ((i * 151) % (H - 220)),
+      r: 14 + (i % 4) * 9,
+      col: lightColors[i % lightColors.length],
+      phase: i * 0.7
+    }));
 
-  // Resplandor cálido detrás de Lyra
-  const glow = bctx.createRadialGradient(W / 2, H * 0.56, 20, W / 2, H * 0.56, 240);
-  glow.addColorStop(0, "rgba(255, 195, 120, 0.45)");
-  glow.addColorStop(1, "rgba(255, 195, 120, 0)");
-  bctx.fillStyle = glow;
-  bctx.fillRect(0, 0, W, H);
+    let pointer = { x: W / 2, y: H * 0.62 };
+    function setPointer(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = ((clientX - rect.left) / rect.width) * W;
+      pointer.y = ((clientY - rect.top) / rect.height) * H;
+    }
+    canvas.addEventListener("pointermove", e => setPointer(e.clientX, e.clientY));
+    canvas.addEventListener("pointerdown", e => setPointer(e.clientX, e.clientY));
 
-  // 2. Guirnalda y luces titilantes
-  bctx.strokeStyle = "#1d5a3b";
-  bctx.lineWidth = 5;
-  bctx.beginPath();
-  for (let x = 0; x <= W; x += 12) {
-    const y = 46 + Math.sin(x * 0.015) * 14;
-    if (x === 0) bctx.moveTo(x, y);
-    else bctx.lineTo(x, y);
-  }
-  bctx.stroke();
+    // Intento suave de colapsar la barra del navegador cuando el motor lo permite
+    window.addEventListener("load", () => {
+      setTimeout(() => window.scrollTo(0, 1), 120);
+    });
 
-  lights.forEach(l => {
-    const b = 0.6 + 0.4 * Math.sin(t * 2.8 + l.phase);
-    const rg = bctx.createRadialGradient(l.x, l.y, 1, l.x, l.y, 26 * b);
-    rg.addColorStop(0, l.col);
-    rg.addColorStop(1, "rgba(0,0,0,0)");
-    bctx.fillStyle = rg;
-    bctx.beginPath();
-    bctx.arc(l.x, l.y, 26 * b, 0, Math.PI * 2);
-    bctx.fill();
-  });
-
-  // 3. Alfombra roja y suelo nevado
-  bctx.fillStyle = "#e6eef8";
-  bctx.beginPath();
-  bctx.ellipse(W / 2, H - 140, 320, 120, 0, 0, Math.PI * 2);
-  bctx.fill();
-
-  bctx.fillStyle = "#8a2232";
-  bctx.beginPath();
-  bctx.ellipse(W / 2, H - 155, 220, 75, 0, 0, Math.PI * 2);
-  bctx.fill();
-
-  // 4. Lyra (calicó/carey con arnés rosa y calcetines blancos)
-  const breath = Math.sin(t * 2.4) * 3.5;
-  const cx = W / 2;
-  const cy = H * 0.62 + breath;
-
-  // Cola oscura con toque naranja
-  const wag = Math.sin(t * 2.0) * 14;
-  bctx.strokeStyle = "#1d1a1f";
-  bctx.lineWidth = 22;
-  bctx.lineCap = "round";
-  bctx.beginPath();
-  bctx.moveTo(cx - 95, cy + 45);
-  bctx.quadraticCurveTo(cx - 175, cy + 10 + wag, cx - 155, cy - 55 + wag);
-  bctx.stroke();
-
-  bctx.fillStyle = "#e4924c";
-  bctx.beginPath();
-  bctx.arc(cx - 150, cy - 10 + wag * 0.7, 11, 0, Math.PI * 2);
-  bctx.fill();
-
-  // Cuerpo oscuro
-  bctx.fillStyle = "#201c22";
-  bctx.beginPath();
-  bctx.ellipse(cx - 10, cy + 32, 118, 66, 0, 0, Math.PI * 2);
-  bctx.fill();
-
-  // Parches naranjas carey
-  bctx.fillStyle = "#e08e4a";
-  bctx.beginPath();
-  bctx.ellipse(cx - 52, cy + 12, 34, 20, -0.3, 0, Math.PI * 2);
-  bctx.fill();
-  bctx.beginPath();
-  bctx.ellipse(cx + 12, cy + 28, 28, 18, 0.25, 0, Math.PI * 2);
-  bctx.fill();
-
-  // Calcetines blancos
-  bctx.fillStyle = "#f4f4f8";
-  bctx.beginPath();
-  bctx.ellipse(cx - 82, cy + 78, 32, 18, 0, 0, Math.PI * 2);
-  bctx.ellipse(cx + 42, cy + 82, 28, 16, 0, 0, Math.PI * 2);
-  bctx.ellipse(cx + 76, cy + 68, 24, 15, 0, 0, Math.PI * 2);
-  bctx.fill();
-
-  // Arnés rosa pastel
-  bctx.strokeStyle = "#f29ab0";
-  bctx.lineWidth = 11;
-  bctx.beginPath();
-  bctx.arc(cx + 36, cy + 14, 48, -0.6, 2.2);
-  bctx.stroke();
-
-  // Cabeza
-  const hx = cx + 62;
-  const hy = cy - 34;
-  bctx.fillStyle = "#201c22";
-  bctx.beginPath();
-  bctx.arc(hx, hy, 54, 0, Math.PI * 2);
-  bctx.fill();
-
-  // Mejilla naranja
-  bctx.fillStyle = "#e69650";
-  bctx.beginPath();
-  bctx.ellipse(hx - 24, hy + 8, 26, 24, 0.2, 0, Math.PI * 2);
-  bctx.fill();
-
-  // Hocico blanco
-  bctx.fillStyle = "#f8f8fb";
-  bctx.beginPath();
-  bctx.ellipse(hx + 6, hy + 20, 28, 22, 0, 0, Math.PI * 2);
-  bctx.fill();
-
-  // Gorrito de Navidad
-  bctx.fillStyle = "#c82636";
-  bctx.beginPath();
-  bctx.moveTo(hx - 36, hy - 38);
-  bctx.lineTo(hx + 40, hy - 34);
-  bctx.lineTo(hx + 6, hy - 112);
-  bctx.closePath();
-  bctx.fill();
-
-  bctx.fillStyle = "#f5f5f8";
-  bctx.fillRect(hx - 40, hy - 46, 84, 16);
-  bctx.beginPath();
-  bctx.arc(hx + 6, hy - 114, 12, 0, Math.PI * 2);
-  bctx.fill();
-
-  // Ojos que siguen el toque/cursor y parpadean
-  const blink = (Math.floor(t * 6) % 28 === 0);
-  const dx = Math.max(-4, Math.min(4, (pointer.x - hx) * 0.02));
-  const dy = Math.max(-3, Math.min(3, (pointer.y - hy) * 0.02));
-  [hx - 20, hx + 20].forEach(ox => {
-    if (blink) {
-      bctx.strokeStyle = "#181418";
-      bctx.lineWidth = 3;
+    function drawGarland(list, t, baseColor) {
+      bctx.strokeStyle = baseColor;
+      bctx.lineWidth = 4;
       bctx.beginPath();
-      bctx.moveTo(ox - 10, hy - 4);
-      bctx.lineTo(ox + 10, hy - 4);
+      list.forEach((l, idx) => {
+        if (idx === 0) bctx.moveTo(l.x, l.y - 8);
+        else bctx.lineTo(l.x, l.y - 8);
+      });
       bctx.stroke();
-    } else {
-      bctx.fillStyle = "#98cc76";
-      bctx.beginPath();
-      bctx.arc(ox, hy - 4, 10, 0, Math.PI * 2);
-      bctx.fill();
-      bctx.fillStyle = "#121218";
-      bctx.beginPath();
-      bctx.arc(ox + dx, hy - 4 + dy, 5, 0, Math.PI * 2);
-      bctx.fill();
-      bctx.fillStyle = "#fff";
-      bctx.beginPath();
-      bctx.arc(ox + dx - 2, hy - 6 + dy, 2, 0, Math.PI * 2);
-      bctx.fill();
+
+      list.forEach(l => {
+        const pulse = 0.68 + 0.32 * Math.sin(t * 3.4 + l.phase);
+        const halo = bctx.createRadialGradient(l.x, l.y, 1, l.x, l.y, 34 * pulse);
+        halo.addColorStop(0, "#fff8d6");
+        halo.addColorStop(0.28, l.col);
+        halo.addColorStop(1, "rgba(0,0,0,0)");
+        bctx.fillStyle = halo;
+        bctx.beginPath();
+        bctx.arc(l.x, l.y, 34 * pulse, 0, Math.PI * 2);
+        bctx.fill();
+
+        bctx.fillStyle = l.col;
+        bctx.beginPath();
+        bctx.arc(l.x, l.y, 6.5, 0, Math.PI * 2);
+        bctx.fill();
+      });
     }
-  });
 
-  // Naricita rosada
-  bctx.fillStyle = "#ee8a9a";
-  bctx.beginPath();
-  bctx.moveTo(hx - 4, hy + 14);
-  bctx.lineTo(hx + 10, hy + 14);
-  bctx.lineTo(hx + 3, hy + 22);
-  bctx.closePath();
-  bctx.fill();
+    function drawScene(t) {
+      const bg = bctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, "#172447");
+      bg.addColorStop(0.52, "#242c4d");
+      bg.addColorStop(1, "#3b1f2e");
+      bctx.fillStyle = bg;
+      bctx.fillRect(0, 0, W, H);
 
-  // 5. Nieve cayendo
-  snow.forEach(s => {
-    s.y += s.vy;
-    s.x += Math.sin(t * 1.4 + s.phase) * 0.4;
-    if (s.y > H + 10) { s.y = -10; s.x = Math.random() * W; }
-    bctx.fillStyle = "rgba(255,250,245,0.9)";
-    bctx.beginPath();
-    bctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-    bctx.fill();
-  });
-}
+      // Luces bokeh navideñas suaves de fondo
+      bokeh.forEach(k => {
+        const a = 0.14 + 0.12 * Math.sin(t * 1.8 + k.phase);
+        const g = bctx.createRadialGradient(k.x, k.y, 1, k.x, k.y, k.r * 1.8);
+        g.addColorStop(0, k.col);
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        bctx.save();
+        bctx.globalAlpha = a;
+        bctx.fillStyle = g;
+        bctx.beginPath();
+        bctx.arc(k.x, k.y, k.r * 1.8, 0, Math.PI * 2);
+        bctx.fill();
+        bctx.restore();
+      });
 
-function renderAscii(t) {
-  drawScene(t);
-  const img = bctx.getImageData(0, 0, W, H).data;
+      // Resplandor cálido detrás de Lyra
+      const glow = bctx.createRadialGradient(W / 2, H * 0.62, 24, W / 2, H * 0.62, 270);
+      glow.addColorStop(0, "rgba(255, 206, 128, 0.55)");
+      glow.addColorStop(1, "rgba(255, 206, 128, 0)");
+      bctx.fillStyle = glow;
+      bctx.fillRect(0, 0, W, H);
 
-  ctx.fillStyle = "#090c14";
-  ctx.fillRect(0, 0, W, H);
-  ctx.font = `bold ${CELL + 2}px "Courier New", Consolas, monospace`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
+      drawGarland(lightsTop, t, "#26734d");
+      drawGarland(lightsMid, t, "rgba(255, 215, 130, 0.35)");
 
-  for (let y = 0; y < H; y += CELL) {
-    for (let x = 0; x < W; x += CELL) {
-      const i = (y * W + x) * 4;
-      const r = img[i], g = img[i + 1], b = img[i + 2];
-      const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      // Suelo nevado y alfombra festiva
+      bctx.fillStyle = "#eef4fc";
+      bctx.beginPath();
+      bctx.ellipse(W / 2, H - 145, 310, 108, 0, 0, Math.PI * 2);
+      bctx.fill();
 
-      // Dirección simple con píxel derecho y de abajo (como ori en koi_pond.py)
-      const ir = (y * W + Math.min(W - 1, x + 4)) * 4;
-      const id = (Math.min(H - 1, y + 4) * W + x) * 4;
-      const lumR = (0.299 * img[ir] + 0.587 * img[ir + 1] + 0.114 * img[ir + 2]) / 255;
-      const lumD = (0.299 * img[id] + 0.587 * img[id + 1] + 0.114 * img[id + 2]) / 255;
-      const gx = lumR - lum, gy = lumD - lum;
-      const grad = Math.hypot(gx, gy);
+      bctx.fillStyle = "#a8283c";
+      bctx.beginPath();
+      bctx.ellipse(W / 2, H - 158, 215, 68, 0, 0, Math.PI * 2);
+      bctx.fill();
 
-      let ch;
-      if (grad > 0.14 && lum > 0.18) {
-        const ang = Math.atan2(gy, gx);
-        const idx = ((Math.round((ang / Math.PI) * 4) % 4) + 4) % 4;
-        ch = DIRS[idx];
-      } else {
-        ch = RAMP[Math.min(RAMP.length - 1, Math.floor(lum * RAMP.length))];
+      // Lyra
+      const breath = Math.sin(t * 2.4) * 3.5;
+      const cx = W / 2;
+      const cy = H * 0.63 + breath;
+
+      // Cola
+      const wag = Math.sin(t * 2.0) * 14;
+      bctx.strokeStyle = "#2b2530";
+      bctx.lineWidth = 22;
+      bctx.lineCap = "round";
+      bctx.beginPath();
+      bctx.moveTo(cx - 95, cy + 45);
+      bctx.quadraticCurveTo(cx - 175, cy + 10 + wag, cx - 155, cy - 55 + wag);
+      bctx.stroke();
+
+      bctx.fillStyle = "#f09c52";
+      bctx.beginPath();
+      bctx.arc(cx - 150, cy - 10 + wag * 0.7, 12, 0, Math.PI * 2);
+      bctx.fill();
+
+      // Cuerpo
+      bctx.fillStyle = "#2c2632";
+      bctx.beginPath();
+      bctx.ellipse(cx - 10, cy + 32, 118, 66, 0, 0, Math.PI * 2);
+      bctx.fill();
+
+      // Parches naranjas
+      bctx.fillStyle = "#ee984e";
+      bctx.beginPath();
+      bctx.ellipse(cx - 52, cy + 12, 34, 20, -0.3, 0, Math.PI * 2);
+      bctx.fill();
+      bctx.beginPath();
+      bctx.ellipse(cx + 12, cy + 28, 28, 18, 0.25, 0, Math.PI * 2);
+      bctx.fill();
+
+      // Calcetines blancos
+      bctx.fillStyle = "#ffffff";
+      bctx.beginPath();
+      bctx.ellipse(cx - 82, cy + 78, 32, 18, 0, 0, Math.PI * 2);
+      bctx.ellipse(cx + 42, cy + 82, 28, 16, 0, 0, Math.PI * 2);
+      bctx.ellipse(cx + 76, cy + 68, 24, 15, 0, 0, Math.PI * 2);
+      bctx.fill();
+
+      // Arnés rosa
+      bctx.strokeStyle = "#ff9eb6";
+      bctx.lineWidth = 11;
+      bctx.beginPath();
+      bctx.arc(cx + 36, cy + 14, 48, -0.6, 2.2);
+      bctx.stroke();
+
+      // Cabeza
+      const hx = cx + 62;
+      const hy = cy - 34;
+      bctx.fillStyle = "#2c2632";
+      bctx.beginPath();
+      bctx.arc(hx, hy, 54, 0, Math.PI * 2);
+      bctx.fill();
+
+      // Mejilla naranja
+      bctx.fillStyle = "#f29e54";
+      bctx.beginPath();
+      bctx.ellipse(hx - 24, hy + 8, 26, 24, 0.2, 0, Math.PI * 2);
+      bctx.fill();
+
+      // Hocico blanco
+      bctx.fillStyle = "#ffffff";
+      bctx.beginPath();
+      bctx.ellipse(hx + 6, hy + 20, 28, 22, 0, 0, Math.PI * 2);
+      bctx.fill();
+
+      // Gorrito navideño
+      bctx.fillStyle = "#e02b3d";
+      bctx.beginPath();
+      bctx.moveTo(hx - 36, hy - 38);
+      bctx.lineTo(hx + 40, hy - 34);
+      bctx.lineTo(hx + 6, hy - 112);
+      bctx.closePath();
+      bctx.fill();
+
+      bctx.fillStyle = "#ffffff";
+      bctx.fillRect(hx - 40, hy - 46, 84, 16);
+      bctx.beginPath();
+      bctx.arc(hx + 6, hy - 114, 12, 0, Math.PI * 2);
+      bctx.fill();
+
+      // Ojos amarillos intensos
+      const blink = (Math.floor(t * 6) % 30 === 0);
+      const dx = Math.max(-4, Math.min(4, (pointer.x - hx) * 0.02));
+      const dy = Math.max(-3, Math.min(3, (pointer.y - hy) * 0.02));
+      [hx - 20, hx + 20].forEach(ox => {
+        if (blink) {
+          bctx.strokeStyle = "#181418";
+          bctx.lineWidth = 3;
+          bctx.beginPath();
+          bctx.moveTo(ox - 10, hy - 4);
+          bctx.lineTo(ox + 10, hy - 4);
+          bctx.stroke();
+        } else {
+          bctx.fillStyle = "#ffd426";
+          bctx.beginPath();
+          bctx.arc(ox, hy - 4, 10.5, 0, Math.PI * 2);
+          bctx.fill();
+          bctx.fillStyle = "#141218";
+          bctx.beginPath();
+          bctx.arc(ox + dx, hy - 4 + dy, 5.2, 0, Math.PI * 2);
+          bctx.fill();
+          bctx.fillStyle = "#fffbe0";
+          bctx.beginPath();
+          bctx.arc(ox + dx - 2.2, hy - 6.5 + dy, 2.3, 0, Math.PI * 2);
+          bctx.fill();
+        }
+      });
+
+      // Naricita rosada
+      bctx.fillStyle = "#ff8fa3";
+      bctx.beginPath();
+      bctx.moveTo(hx - 4, hy + 14);
+      bctx.lineTo(hx + 10, hy + 14);
+      bctx.lineTo(hx + 3, hy + 22);
+      bctx.closePath();
+      bctx.fill();
+
+      // Nieve
+      snow.forEach(s => {
+        s.y += s.vy;
+        s.x += Math.sin(t * 1.4 + s.phase) * 0.4;
+        if (s.y > H + 10) { s.y = -10; s.x = Math.random() * W; }
+        bctx.fillStyle = "rgba(255,252,245,0.92)";
+        bctx.beginPath();
+        bctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        bctx.fill();
+      });
+    }
+
+    function renderAscii(t) {
+      drawScene(t);
+      const img = bctx.getImageData(0, 0, W, H).data;
+
+      ctx.fillStyle = "#0b1020";
+      ctx.fillRect(0, 0, W, H);
+      ctx.font = `bold ${CELL + 1.5}px "Courier New", Consolas, monospace`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      for (let y = 0; y < H; y += CELL) {
+        for (let x = 0; x < W; x += CELL) {
+          const i = (y * W + x) * 4;
+          const r = img[i], g = img[i + 1], b = img[i + 2];
+          const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+
+          // Relleno sutil para ganar nitidez sin perder la estética ASCII
+          if (lum > 0.14) {
+            ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${Math.min(0.32, lum * 0.28)})`;
+            ctx.fillRect(x, y, CELL, CELL);
+          }
+
+          const ir = (y * W + Math.min(W - 1, x + 4)) * 4;
+          const id = (Math.min(H - 1, y + 4) * W + x) * 4;
+          const lumR = (0.299 * img[ir] + 0.587 * img[ir + 1] + 0.114 * img[ir + 2]) / 255;
+          const lumD = (0.299 * img[id] + 0.587 * img[id + 1] + 0.114 * img[id + 2]) / 255;
+          const gx = lumR - lum, gy = lumD - lum;
+          const grad = Math.hypot(gx, gy);
+
+          let ch;
+          if (grad > 0.13 && lum > 0.2) {
+            const ang = Math.atan2(gy, gx);
+            const idx = ((Math.round((ang / Math.PI) * 4) % 4) + 4) % 4;
+            ch = DIRS[idx];
+          } else {
+            ch = RAMP[Math.min(RAMP.length - 1, Math.floor(lum * RAMP.length))];
+          }
+
+          const boost = lum > 0.55 ? 1.32 : 1.24;
+          ctx.fillStyle = `rgb(${Math.min(255, r * boost)}, ${Math.min(255, g * boost)}, ${Math.min(255, b * boost)})`;
+          ctx.fillText(ch, x + CELL / 2, y + CELL / 2);
+        }
       }
-
-      ctx.fillStyle = `rgb(${Math.min(255, r * 1.18)}, ${Math.min(255, g * 1.18)}, ${Math.min(255, b * 1.18)})`;
-      ctx.fillText(ch, x + CELL / 2, y + CELL / 2);
     }
-  }
 
-  // Mensaje navideño nítido encima
-  ctx.save();
-  ctx.fillStyle = "rgba(12, 16, 28, 0.72)";
-  ctx.strokeStyle = "rgba(255, 214, 130, 0.85)";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.roundRect(W / 2 - 210, 118, 420, 116, 18);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = "#ffe6a8";
-  ctx.font = 'bold 34px Georgia, "Times New Roman", serif';
-  ctx.fillText("Feliz Año Nuevo", W / 2, 158);
-  ctx.fillStyle = "#ffc6d6";
-  ctx.font = 'italic 22px Georgia, "Times New Roman", serif';
-  ctx.fillText("de parte de Lyra", W / 2, 200);
-  ctx.restore();
-}
-
-function loop(now) {
-  renderAscii(now * 0.001);
-  requestAnimationFrame(loop);
-}
-requestAnimationFrame(loop);
-</script>
+    function loop(now) {
+      renderAscii(now * 0.001);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
 </body>
 </html>
